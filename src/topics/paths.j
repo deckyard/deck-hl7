@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # hl7 - paths: terser-style paths (`PID-5-1`, `OBX(2)-5`, `PID-3(2)-1`) to
 # read and set values, and finding segments by ID. Spliced into hl7.j via
@@ -79,7 +79,7 @@ func numberOr(digits as string, otherwise as int) {
  *       io.printf("%s = %s\n", hl7.component($obx, 3, 1, 2), hl7.field($obx, 5));
  *   }
  */
-export func segmentsOf(m as Message, id as string) {
+export func segmentsOf(m as Message, id as string) as list of Segment {
     checkId($id);
     def out as list of Segment init [];
     for (def s in $m.segments) {
@@ -97,7 +97,7 @@ export func segmentsOf(m as Message, id as string) {
  * @param id {string} the segment ID
  * @return {int} the count
  */
-export func count(m as Message, id as string) {
+export func count(m as Message, id as string) as int {
     checkId($id);
     def n as int init 0;
     for (def s in $m.segments) {
@@ -121,7 +121,7 @@ export func count(m as Message, id as string) {
  *   def family as string init hl7.get($m, "PID-5-1");
  *   def second as string init hl7.get($m, "OBX(2)-5");
  */
-export func get(m as Message, path as string) {
+export func get(m as Message, path as string) as string {
     def p as Path init pathOf($path);
     def at as int init -1;
     def seen as int init 0;
@@ -169,7 +169,7 @@ export func get(m as Message, path as string) {
  * @example
  *   $m = hl7.set($m, "PID-5-2", "Jane");
  */
-export func set(m as Message, path as string, value as string) {
+export func set(m as Message, path as string, value as string) as Message {
     def p as Path init pathOf($path);
     def at as int init -1;
     def seen as int init 0;

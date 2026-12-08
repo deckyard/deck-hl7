@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # hl7 - messages: building a message and its MSH, acknowledgements, and the
 # character set of MSH-18 for bytes. Spliced into hl7.j via include.
@@ -25,7 +25,11 @@ def const ACK_CODES as list of string init ["AA", "AE", "AR", "CA", "CE", "CR"];
  *   def m as hl7.Message init hl7.newMessage("ORU", "R01", "MSG00001", "2.5.1");
  *   $m = hl7.set($m, "MSH-3", "LAB");
  */
-export func newMessage(type as string, trigger as string, controlId as string, version as string) {
+export func newMessage(
+    type as string,
+    trigger as string,
+    controlId as string,
+    version as string) as Message {
     if (not regex.matches('^[A-Z][A-Z0-9]{2}$', $type) or
         not regex.matches('^[A-Z0-9]{3}$', $trigger)) {
         fail("a message type and trigger event are three upper-case letters or digits, got " +
@@ -68,7 +72,7 @@ func timestamp() {
  *   def pid as hl7.Segment init hl7.setField(hl7.segment("PID", $m.delimiters), 3, "12345");
  *   $m = hl7.addSegment($m, $pid);
  */
-export func addSegment(m as Message, s as Segment) {
+export func addSegment(m as Message, s as Segment) as Message {
     if (segmentId($s) == "MSH") {
         fail("a message has one MSH");
     }
@@ -95,7 +99,7 @@ export func addSegment(m as Message, s as Segment) {
  * @example
  *   def reply as hl7.Message init hl7.ack($m, "AA", "", "ACK00001");
  */
-export func ack(m as Message, code as string, text as string, controlId as string) {
+export func ack(m as Message, code as string, text as string, controlId as string) as Message {
     if (not lists.contains(ACK_CODES, $code)) {
         fail("an acknowledgement code is one of " + strings.join(ACK_CODES, ", ") + ", got " +
             shown($code));
@@ -195,7 +199,7 @@ func checkCodec(codec as string) {
  * @example
  *   fs.writeBytes("out.hl7", hl7.encodeBytes($m, "ascii"));
  */
-export func encodeBytes(m as Message, charset as string) {
+export func encodeBytes(m as Message, charset as string) as bytes {
     checkCodec($charset);
     def text as string init encode($m);
     def codec as string init codecOf(charsetName($m.segments[0]), $charset);
@@ -220,7 +224,7 @@ export func encodeBytes(m as Message, charset as string) {
  * @example
  *   def m as hl7.Message init hl7.parseBytes(fs.readBytes("in.hl7"), "ascii");
  */
-export func parseBytes(b as bytes, charset as string) {
+export func parseBytes(b as bytes, charset as string) as Message {
     checkCodec($charset);
     def end as int init binary.indexOf($b, encoding.encode("utf-8", CR_TEXT));
     if ($end < 0) {

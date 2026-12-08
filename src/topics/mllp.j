@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # hl7 - mllp: the Minimal Lower Layer Protocol over TCP. Each message is
 # framed as 0x0B, the message, 0x1C 0x0D. A client sends and waits for the
@@ -66,7 +66,7 @@ export def struct Connection {
  *   def o as hl7.Options init hl7.options();
  *   $o.charset = "iso-8859-1";
  */
-export func options() {
+export func options() as Options {
     return Options{
         charset: "ascii",
         timeoutMs: DEFAULT_TIMEOUT_MS,
@@ -111,7 +111,7 @@ func connectionOf(conn as net.Conn, o as Options) {
  * @example
  *   def c as hl7.Connection init hl7.connect("10.0.0.30:2575", hl7.options());
  */
-export func connect(address as string, o as Options) {
+export func connect(address as string, o as Options) as Connection {
     checkOptions($o);
     try {
         return connectionOf(
@@ -133,7 +133,7 @@ export func connect(address as string, o as Options) {
  * @throws {Error} kind "hl7" when the address cannot be bound
  * @throws {net.NetError} kind "net" when the network refuses it
  */
-export func listen(address as string) {
+export func listen(address as string) as net.Listener {
     try {
         return net.listen($address);
     } catch (e) {
@@ -153,7 +153,7 @@ export func listen(address as string) {
  * @throws {Error} kind "hl7" when the options are invalid or the listener fails; kind "closed" when it is closed
  * @throws {net.NetError} kind "net" when the network fails
  */
-export func accept(listener as net.Listener, o as Options) {
+export func accept(listener as net.Listener, o as Options) as Connection {
     checkOptions($o);
     try {
         return connectionOf(net.accept($listener), $o);
@@ -170,11 +170,11 @@ export func accept(listener as net.Listener, o as Options) {
  *
  * @param c {Connection} the connection
  */
-export func close(c as Connection) {
+export func close(c as Connection) as null {
     try {
         net.close($c.conn);
     } catch (e) {
-        return null;
+        return;
     }
 }
 
@@ -280,7 +280,7 @@ func readFrame(c as Connection, waitMs as int) {
     def begun as bool init false;
     def start as time.Time init time.now();
     def chunk as bytes;
-    if (channel.len($c.pending) > 0) {
+    if (channel.size($c.pending) > 0) {
         $chunk = channel.recv($c.pending);
     }
     while (true) {
@@ -363,13 +363,13 @@ func readFrame(c as Connection, waitMs as int) {
  *       io.printf("refused: %s\n", hl7.get($reply, "MSA-3"));
  *   }
  */
-export func send(c as Connection, m as Message) {
+export func send(c as Connection, m as Message) as Message {
     def id as string init get($m, "MSH-10");
     if ($id == "") {
         fail("the message has no control ID (MSH-10)");
     }
     def previous as string init "";
-    if (channel.len($c.sent) > 0) {
+    if (channel.size($c.sent) > 0) {
         $previous = channel.recv($c.sent);
     }
     channel.send($c.sent, $id);
@@ -442,7 +442,7 @@ func acknowledgementOf(reply as Message, id as string) {
  *       hl7.reply($c, hl7.ack($m, "AA", "", "ACK1"));
  *   }
  */
-export func receive(c as Connection, waitMs as int) {
+export func receive(c as Connection, waitMs as int) as list of Message {
     checkRange($waitMs, 1, 86400000, "the wait");
     def out as list of Message init [];
     def got as list of bytes init readFrame($c, $waitMs);
@@ -460,7 +460,7 @@ export func receive(c as Connection, waitMs as int) {
  * @throws {Error} kind "hl7" when it does not encode or the connection fails
  * @throws {net.NetError} kind "net" when the network fails (a reset, say)
  */
-export func reply(c as Connection, m as Message) {
+export func reply(c as Connection, m as Message) as null {
     write($c, framed($m, $c.options));
 }
 
@@ -485,7 +485,7 @@ export func reply(c as Connection, m as Message) {
  *   }
  *   hl7.serve(hl7.listen(":2575"), hl7.options(), onMessage);
  */
-export func serve(listener as net.Listener, o as Options, handler as func) {
+export func serve(listener as net.Listener, o as Options, handler as func) as null {
     checkOptions($o);
     def open as list of Connection init [];
     def workers as list of task of null init [];
@@ -530,7 +530,7 @@ export func serve(listener as net.Listener, o as Options, handler as func) {
             task.discard($w);
         }
     }
-    return null;
+    return;
 }
 
 /**

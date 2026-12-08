@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # hl7 - segments: the ER7 encoding of HL7 v2. Delimiters from MSH-1 / MSH-2,
 # escape sequences, field / repetition / component / subcomponent access,
@@ -78,7 +78,7 @@ export def struct Message {
  * @example
  *   def d as hl7.Delimiters init hl7.delimiters("|", "^~\\&");
  */
-export func delimiters(separator as string, encoding as string) {
+export func delimiters(separator as string, encoding as string) as Delimiters {
     if (len($separator) != 1 or (len($encoding) != 4 and len($encoding) != 5)) {
         fail("delimiters are one field separator and 4 or 5 encoding characters, got " +
             shown($separator + $encoding));
@@ -112,7 +112,7 @@ export func delimiters(separator as string, encoding as string) {
  *
  * @return {Delimiters} the delimiters
  */
-export func defaultDelimiters() {
+export func defaultDelimiters() as Delimiters {
     return delimiters("|", DEFAULT_ENCODING);
 }
 
@@ -150,7 +150,7 @@ func checkId(id as string) {
  * @example
  *   def obx as hl7.Segment init hl7.segment("OBX", $m.delimiters);
  */
-export func segment(id as string, d as Delimiters) {
+export func segment(id as string, d as Delimiters) as Segment {
     checkId($id);
     if ($id == "MSH") {
         return Segment{fields: ["MSH", encodingOf($d)], delimiters: $d};
@@ -164,7 +164,7 @@ export func segment(id as string, d as Delimiters) {
  * @param s {Segment} the segment
  * @return {string} such as `MSH`, `PID`, `OBX`
  */
-export func segmentId(s as Segment) {
+export func segmentId(s as Segment) as string {
     if (len($s.fields) == 0) {
         fail("a segment without fields");
     }
@@ -288,7 +288,7 @@ func delimitersOf(line as string) {
  *   def m as hl7.Message init hl7.parse($text);
  *   io.printf("%s\n", hl7.get($m, "PID-5-1"));
  */
-export func parse(text as string) {
+export func parse(text as string) as Message {
     def found as list of Message init parseAll($text);
     if (len($found) != 1) {
         fail(io.sprintf("one message expected, found %d", len($found)));
@@ -304,7 +304,7 @@ export func parse(text as string) {
  * @return {list of Message} the messages in order
  * @throws {Error} kind "hl7" as `parse` does
  */
-export func parseAll(text as string) {
+export func parseAll(text as string) as list of Message {
     if ($text == "") {
         fail("no segments");
     }
@@ -366,7 +366,7 @@ func countParts(count as int, line as string, d as Delimiters) {
  * @return {string} its segments
  * @throws {Error} kind "hl7" when the first segment is not MSH, a later one is, or a segment is not valid (see `encodeSegment`); kind "limit" when the message holds more than `parse` reads (`MAX_SEGMENTS`, `MAX_FIELDS`)
  */
-export func encode(m as Message) {
+export func encode(m as Message) as string {
     if (len($m.segments) == 0 or segmentId($m.segments[0]) != "MSH") {
         fail("a message starts with MSH");
     }
@@ -397,7 +397,7 @@ export func encode(m as Message) {
  * @return {string} its fields joined by the field separator
  * @throws {Error} kind "hl7" when a field holds the field separator, a control character or an invalid escape sequence, or MSH-2 is not the encoding characters
  */
-export func encodeSegment(s as Segment) {
+export func encodeSegment(s as Segment) as string {
     checkSegment($s);
     return strings.join($s.fields, $s.delimiters.field);
 }
@@ -410,7 +410,7 @@ export func encodeSegment(s as Segment) {
  * @param n {int} the field number, from 1
  * @return {string} the field
  */
-export func raw(s as Segment, n as int) {
+export func raw(s as Segment, n as int) as string {
     def at as int init slot($s, $n);
     if ($at == 0) {
         return $s.delimiters.field;
@@ -434,7 +434,7 @@ export func raw(s as Segment, n as int) {
  * @example
  *   def id as string init hl7.field($msh, 10);   # the message control ID
  */
-export func field(s as Segment, n as int) {
+export func field(s as Segment, n as int) as string {
     def text as string init raw($s, $n);
     if (isDefinition($s, $n)) {
         return $text;
@@ -470,7 +470,7 @@ func checkNotDefinition(s as Segment, n as int) {
  * @param n {int} the field number, from 1
  * @return {int} the number of repetitions
  */
-export func repeats(s as Segment, n as int) {
+export func repeats(s as Segment, n as int) as int {
     checkNotDefinition($s, $n);
     def text as string init raw($s, $n);
     if ($text == "") {
@@ -535,7 +535,7 @@ func partOf(text as string, separator as string, n as int, what as string) {
  * @return {list of string} its components, empty when the repetition is absent
  * @throws {Error} kind "hl7" when a component has subcomponents, or on an escape sequence that is invalid or has no text meaning
  */
-export func components(s as Segment, n as int, rep as int) {
+export func components(s as Segment, n as int, rep as int) as list of string {
     def out as list of string init [];
     def text as string init repetitionOf($s, $n, $rep);
     if ($text == "") {
@@ -577,7 +577,7 @@ func componentText(text as string, s as Segment, n as int) {
  * @example
  *   def family as string init hl7.component($pid, 5, 1, 1);
  */
-export func component(s as Segment, n as int, rep as int, component as int) {
+export func component(s as Segment, n as int, rep as int, component as int) as string {
     def text as string init partOf(
         repetitionOf($s, $n, $rep),
         $s.delimiters.component,
@@ -598,7 +598,12 @@ export func component(s as Segment, n as int, rep as int, component as int) {
  * @return {string} the subcomponent, `""` when absent
  * @throws {Error} kind "hl7" on an escape sequence that is invalid or has no text meaning
  */
-export func subcomponent(s as Segment, n as int, rep as int, component as int, sub as int) {
+export func subcomponent(
+    s as Segment,
+    n as int,
+    rep as int,
+    component as int,
+    sub as int) as string {
     def d as Delimiters init $s.delimiters;
     def text as string init partOf(
         partOf(repetitionOf($s, $n, $rep), $d.component, $component, "components"),
@@ -617,7 +622,7 @@ export func subcomponent(s as Segment, n as int, rep as int, component as int, s
  * @return {list of string} one value per repetition
  * @throws {Error} kind "hl7" as `component` does
  */
-export func values(s as Segment, n as int) {
+export func values(s as Segment, n as int) as list of string {
     checkNotDefinition($s, $n);
     def out as list of string init [];
     def text as string init raw($s, $n);
@@ -643,7 +648,7 @@ export func values(s as Segment, n as int) {
  * @example
  *   def ids as list of string init hl7.componentOfEach($pid, 3, 1);   # every PID-3-1
  */
-export func componentOfEach(s as Segment, n as int, component as int) {
+export func componentOfEach(s as Segment, n as int, component as int) as list of string {
     checkNotDefinition($s, $n);
     if ($component < 1) {
         fail(io.sprintf("components are numbered from 1, got %d", $component));
@@ -718,7 +723,7 @@ func replacePart(text as string, separator as string, n as int, value as string)
  * @example
  *   $pid = hl7.setField($pid, 8, "F");
  */
-export func setField(s as Segment, n as int, value as string) {
+export func setField(s as Segment, n as int, value as string) as Segment {
     def text as string init escaped($value, $s.delimiters);
     $s = put($s, $n, $text);
     return $s;
@@ -776,7 +781,12 @@ func setPart(s as Segment, n as int, rep as int, component as int, sub as int, v
  * @example
  *   $pid = hl7.setComponent($pid, 5, 1, 2, "Jane");   # PID-5-2, the given name
  */
-export func setComponent(s as Segment, n as int, rep as int, component as int, value as string) {
+export func setComponent(
+    s as Segment,
+    n as int,
+    rep as int,
+    component as int,
+    value as string) as Segment {
     $s = setPart($s, $n, $rep, $component, 0, $value);
     return $s;
 }
@@ -799,7 +809,7 @@ export func setSubcomponent(
     rep as int,
     component as int,
     sub as int,
-    value as string) {
+    value as string) as Segment {
     if ($sub < 1) {
         fail(io.sprintf("subcomponents are numbered from 1, got %d", $sub));
     }
@@ -819,7 +829,7 @@ export func setSubcomponent(
  * @example
  *   $obx = hl7.setRaw($obx, 3, "2345-7^Glucose^LN");
  */
-export func setRaw(s as Segment, n as int, text as string) {
+export func setRaw(s as Segment, n as int, text as string) as Segment {
     if (strings.contains($text, $s.delimiters.field) or regex.matches(CONTROL, $text)) {
         fail("raw field text holds the field separator or a control character: " + shown($text));
     }
