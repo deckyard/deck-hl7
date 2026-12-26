@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # hl7 - paths: terser-style paths (`PID-5-1`, `OBX(2)-5`, `PID-3(2)-1`) to
 # read and set values, and finding segments by ID. Spliced into hl7.j via
@@ -8,7 +8,8 @@
 
 # a path: segment ID, its occurrence, field, repetition, component,
 # subcomponent
-def const PATH as string init '^([A-Z][A-Z0-9]{2})(\(([0-9]+)\))?-([0-9]+)(\(([0-9]+)\))?(-([0-9]+)(-([0-9]+))?)?$';
+def const PATH as string init '^([A-Z][A-Z0-9]{2})(\(([0-9]+)\))?' +
+    '-([0-9]+)(\(([0-9]+)\))?(-([0-9]+)(-([0-9]+))?)?$';
 
 # a path, parsed; component and sub are 0 when the path stops before them
 def struct Path {
@@ -116,7 +117,8 @@ export func count(m as Message, id as string) as int {
  * @param m {Message} the message
  * @param path {string} such as `PID-5-1`, `OBX(2)-5`, `PID-3(2)-1`, `MSH-9-2`
  * @return {string} the value, `""` when the segment or the value is absent
- * @throws {Error} kind "hl7" when the path is not valid, or as `field`, `component` and `subcomponent` do
+ * @throws {Error} kind "hl7" when the path is not valid, or as `field`, `component` and
+ *   `subcomponent` do
  * @example
  *   def family as string init hl7.get($m, "PID-5-1");
  *   def second as string init hl7.get($m, "OBX(2)-5");
@@ -165,7 +167,8 @@ export func get(m as Message, path as string) as string {
  * @param path {string} such as `PID-5-1`, `OBX(2)-5`, `MSH-10`
  * @param value {string} the value
  * @return {Message} the message with the value set
- * @throws {Error} kind "hl7" when the path is not valid, names MSH-1 or MSH-2, or its segment is absent
+ * @throws {Error} kind "hl7" when the path is not valid, names MSH-1 or MSH-2, or its segment is
+ *   absent
  * @example
  *   $m = hl7.set($m, "PID-5-2", "Jane");
  */

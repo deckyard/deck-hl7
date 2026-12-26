@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # hl7 - white-box tests for the segments topic. Spliced into hl7_test.j via
 # include.
@@ -29,7 +29,14 @@ func testDelimitersComeFromTheMsh() {
 }
 
 func testDelimitersAreChecked() {
-    for (def bad in [["|", "^~\\"], ["||", "^~\\&"], ["|", "^~\\|"], ["|", "^~a&"], ["|", "^~\\é"]]) {
+    def invalid as list of list of string init [
+        ["|", "^~\\"],
+        ["||", "^~\\&"],
+        ["|", "^~\\|"],
+        ["|", "^~a&"],
+        ["|", "^~\\é"]
+    ];
+    for (def bad in $invalid) {
         try {
             delimiters($bad[0], $bad[1]);
             missed($bad[0] + $bad[1]);

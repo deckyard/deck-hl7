@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Messages and segments
 
 A message is a list of segments, each one line ended by CR. The first is
@@ -99,7 +96,7 @@ segment built by hand cannot turn into two on the wire.
 `ack` answers a message: the sender and receiver swapped, MSH-9
 `ACK^<trigger>^ACK`, and an MSA with the code (`AA` accept, `AE` error,
 `AR` reject, or `CA` / `CE` / `CR` in enhanced mode), the original's
-control ID and a text.
+control ID and a text. It names the original's character set in MSH-18.
 
 ```jennifer
 def reply as hl7.Message init hl7.ack($m, "AA", "", "ACK00001");

@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Design
 
 ## Scope
@@ -26,8 +23,8 @@ Out of scope:
 
 ## Decisions
 
-- **Strict, not lenient.** The roadmap first planned a lenient reader with
-  warnings. Malformed input is refused instead, never repaired: CR is the
+- **Strict, not lenient.** Malformed input is refused, never repaired, and
+  there are no warnings: CR is the
   only segment terminator (an LF is a control character and an error),
   delimiters come from MSH-1 and MSH-2 only (with the v2.7 truncation
   character), and an unknown escape sequence is an error. There is no
@@ -45,9 +42,8 @@ Out of scope:
 - **Escapes.** `\F\ \S\ \T\ \R\ \E\`, `\P\`, `\Xhh\`, highlighting and the
   formatting commands are decoded and encoded; the character-set escapes
   (`\C\`, `\M\`) and `\Z\` are refused on read. Decoding splits on the
-  escape character once: a position-based scan was quadratic on non-ASCII
-  text (45 s for a 200 KB field), which the interpreter's string positions
-  made costly.
+  escape character once: a position-based scan is quadratic on non-ASCII
+  text, because the interpreter's string positions rescan it.
 - **Character sets** come from MSH-18 (ASCII, ISO 8859 parts, UNICODE
   UTF-8) through `encoding`, or from the caller's `charset` when MSH-18 is
   empty. Others are refused.
@@ -65,7 +61,8 @@ Out of scope:
 - **`serve`.** One task per connection; connections are tracked and closed
   when the listener closes, and `serve` returns once their tasks end. A
   handler that throws or returns something other than a message is answered
-  with an `AE` acknowledgement. An accept error other than a closed listener
+  with an `AE` acknowledgement, its text in ASCII when the message's character
+  set cannot write it. An accept error other than a closed listener
   pauses 100 ms and continues.
 - **Pure `.j`.** No interpreter change was needed; the deck needs only `net`
   for MLLP.
@@ -90,8 +87,8 @@ input) stay `"hl7"`.
 ## Security and limits
 
 - `MAX_SEGMENTS` (16384) and `MAX_FIELDS` (262144) bound the parts of a
-  message; at the caps the worst case holds about 100 MB and takes about
-  2 s (262,000 repetitions read with `values`). A full 1 MiB MLLP message of results (about 13,000 OBX segments)
+  message; they bound the worst case, 262,000 repetitions read with
+  `values`. A full 1 MiB MLLP message of results (about 13,000 OBX segments)
   fits. `encode` refuses a
   message past them, so what it writes parses back.
 - The length is bounded by MLLP's `maxBytes` (`DEFAULT_MAX_BYTES`, 1 MiB),
@@ -108,7 +105,7 @@ input) stay `"hl7"`.
 
 ## Testing and validation
 
-- 36 tests over sample messages (ADT, ORU and others built in the tests) and
+- 38 tests over sample messages (ADT, ORU and others built in the tests) and
   MLLP against a scripted raw peer on a loopback TCP socket that writes
   framed or raw bytes, reads frames, pauses and closes, so resends, late
   acknowledgements, split frames, trickling peers and a peer that resets
@@ -119,20 +116,21 @@ input) stay `"hl7"`.
 ## Known limitations and open questions
 
 - A call into the deck rebuilds the `Message` it is given (the interpreter's
-  rule for a module's own structs). On Jennifer 0.28.0 most of that cost is
-  gone: `get` on a 2000-segment message takes 1.5 to 3 ms a call. `get` and
+  rule for a module's own structs), so a call costs more on a larger message.
+  `get` and
   `set` avoid a second copy; on large messages walk `segmentsOf` instead of
   calling `get` per field.
 
 ## Dependencies on the interpreter
 
-- Floor `>=0.29.0` (`channel.size`; the calls 0.29.0 removed use their newer forms), for the UTF-8 codecs of `encoding.encode` / `decode`
-  and `strings.replicate`; the default binary and the `net` capability (not
+- Floor `>=0.31.0` (`net.connect` with `net.ConnectOptions`; `channel.size` from
+  0.29.0), for the UTF-8 codecs of `encoding.encode` / `decode` and
+  `strings.replicate`; the default binary and the `net` capability (not
   `jennifer-tiny`).
 - Read and write deadlines on sockets, `channel`, and tasks with
   `task.poll` for `serve`.
 - A reached cap as kind `"limit"` (`jennifer`'s M28.54; the deck's caps moved
   under M28.57), and network failures as `net.NetError` (M28.65), which the
   tests provoke with `net.abort` (M28.71).
-- The cost of a module struct crossing into the deck is `jennifer`'s M29.14;
-  string positions on non-ASCII text are M29.13.
+- Module structs cross into the deck without a copy (`jennifer`'s M29.14),
+  and string positions on non-ASCII text are linear (M29.13).

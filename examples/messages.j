@@ -1,7 +1,7 @@
 #!/usr/bin/env -S jennifer run
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 /**
  * messages example: HL7 v2 without a network. It reads a lab result
@@ -17,7 +17,8 @@ use strings;
 import "../src/hl7.j" as hl7;
 
 # an ORU^R01 from a lab system; every segment ends with CR
-def text as string init "MSH|^~\\&|LAB|HOSP|EHR|HOSP|20260312094500||ORU^R01^ORU_R01|MSG00001|P|2.5.1\r" +
+def text as string init "MSH|^~\\&|LAB|HOSP|EHR|HOSP|20260312094500||ORU^R01^ORU_R01|" +
+    "MSG00001|P|2.5.1\r" +
     "PID|1||12345^^^HOSP^MR||Doe^Jane^Q||19800214|F\r" +
     "OBR|1|ORD1|FIL1|24323-8^Comprehensive metabolic panel^LN\r" +
     "OBX|1|NM|14749-6^Glucose^LN||5.4|mmol/L|3.9-6.1|N|||F\r" +

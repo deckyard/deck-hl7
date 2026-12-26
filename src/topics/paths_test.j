@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # hl7 - white-box tests for the paths topic. Spliced into hl7_test.j via
 # include.
@@ -21,7 +21,16 @@ func testGetReadsPaths() {
     testing.assertEqual(count($m, "OBX"), 2);
     testing.assertEqual(len(segmentsOf($m, "OBX")), 2);
     testing.assertEqual(get(parse("MSH|^~\\&\rPID|1||A~B\r"), "PID-3(2)"), "B");
-    for (def bad in ["PID", "PID-0", "pid-1", "PID(0)-1", "PID-1-0", "PID-1-2-3-4", "PID-1234567"]) {
+    def invalid as list of string init [
+        "PID",
+        "PID-0",
+        "pid-1",
+        "PID(0)-1",
+        "PID-1-0",
+        "PID-1-2-3-4",
+        "PID-1234567"
+    ];
+    for (def bad in $invalid) {
         try {
             get($m, $bad);
             missed($bad);

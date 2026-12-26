@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # hl7 - messages: building a message and its MSH, acknowledgements, and the
 # character set of MSH-18 for bytes. Spliced into hl7.j via include.
@@ -20,7 +20,8 @@ def const ACK_CODES as list of string init ["AA", "AE", "AR", "CA", "CE", "CR"];
  * @param controlId {string} the message control ID, unique per sender
  * @param version {string} the HL7 version, such as `2.5.1`
  * @return {Message} the message
- * @throws {Error} kind "hl7" when the type, trigger or version is malformed or the control ID is empty
+ * @throws {Error} kind "hl7" when the type, trigger or version is malformed or the control ID is
+ *   empty
  * @example
  *   def m as hl7.Message init hl7.newMessage("ORU", "R01", "MSG00001", "2.5.1");
  *   $m = hl7.set($m, "MSH-3", "LAB");
@@ -87,15 +88,17 @@ export func addSegment(m as Message, s as Segment) as Message {
 /**
  * The acknowledgement of a message: an MSH with the sender and receiver
  * swapped (MSH-3 / MSH-4 and MSH-5 / MSH-6), MSH-9 `ACK^<trigger>^ACK`, the
- * original's version, and an MSA with the code, the original's control ID
- * and a text.
+ * original's version and character set (MSH-18), and an MSA with the code,
+ * the original's control ID and a text.
  *
  * @param m {Message} the message acknowledged
- * @param code {string} `AA` (accept), `AE` (error), `AR` (reject), or in enhanced mode `CA`, `CE`, `CR`
+ * @param code {string} `AA` (accept), `AE` (error), `AR` (reject), or in enhanced mode `CA`, `CE`,
+ *   `CR`
  * @param text {string} MSA-3, a text message, `""` for none
  * @param controlId {string} the acknowledgement's own control ID
  * @return {Message} the acknowledgement, with the original's delimiters
- * @throws {Error} kind "hl7" when the code is unknown, the control ID is empty, or the original has no MSH-10
+ * @throws {Error} kind "hl7" when the code is unknown, the control ID is empty, or the original has
+ *   no MSH-10
  * @example
  *   def reply as hl7.Message init hl7.ack($m, "AA", "", "ACK00001");
  */
@@ -127,6 +130,8 @@ export func ack(m as Message, code as string, text as string, controlId as strin
     $msh = setField($msh, 10, $controlId);
     $msh = setRaw($msh, 11, raw($original, 11));
     $msh = setRaw($msh, 12, raw($original, 12));
+    # MSH-3 to MSH-6 and MSA-2 hold the original's text, so its character set
+    $msh = setRaw($msh, 18, raw($original, 18));
     def msa as Segment init setField(segment("MSA", $d), 1, $code);
     $msa = setRaw($msa, 2, raw($original, 10));
     $msa = setField($msa, 3, $text);
@@ -193,9 +198,11 @@ func checkCodec(codec as string) {
  * MSH-18 is empty.
  *
  * @param m {Message} the message
- * @param charset {string} the codec for an empty MSH-18: `ascii` (HL7's default), `iso-8859-1`, `utf-8`, ...
+ * @param charset {string} the codec for an empty MSH-18: `ascii` (HL7's default), `iso-8859-1`,
+ *   `utf-8`, ...
  * @return {bytes} the encoded message
- * @throws {Error} kind "hl7" when the message does not encode, MSH-18 names a character set the deck does not read, or a character has no byte in it
+ * @throws {Error} kind "hl7" when the message does not encode, MSH-18 names a character set the
+ *   deck does not read, or a character has no byte in it
  * @example
  *   fs.writeBytes("out.hl7", hl7.encodeBytes($m, "ascii"));
  */
@@ -218,9 +225,11 @@ export func encodeBytes(m as Message, charset as string) as bytes {
  * `charset` when MSH-18 is empty.
  *
  * @param b {bytes} the message
- * @param charset {string} the codec for an empty MSH-18: `ascii` (HL7's default), `iso-8859-1`, `utf-8`, ...
+ * @param charset {string} the codec for an empty MSH-18: `ascii` (HL7's default), `iso-8859-1`,
+ *   `utf-8`, ...
  * @return {Message} the message
- * @throws {Error} kind "hl7" when the bytes are not valid in the character set, MSH-18 names one the deck does not read, or the text does not parse
+ * @throws {Error} kind "hl7" when the bytes are not valid in the character set, MSH-18 names one
+ *   the deck does not read, or the text does not parse
  * @example
  *   def m as hl7.Message init hl7.parseBytes(fs.readBytes("in.hl7"), "ascii");
  */

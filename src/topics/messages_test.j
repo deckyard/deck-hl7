@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # hl7 - white-box tests for the messages topic. Spliced into hl7_test.j via
 # include.
@@ -128,4 +128,11 @@ func testAckAndCharsetEdges() {
     } catch (e) {
         testing.assertContains($e.message, "is not read");
     }
+}
+
+func testAnAcknowledgementKeepsTheCharacterSet() {
+    def text as string init "MSH|^~\\&|Küche|||||||C1|P|2.5||||||UNICODE UTF-8\r";
+    def a as Message init ack(parseBytes(encoding.encode("utf-8", $text), "ascii"), "AA", "", "A1");
+    testing.assertEqual(get($a, "MSH-18"), "UNICODE UTF-8");
+    testing.assertEqual(get(parseBytes(encodeBytes($a, "ascii"), "ascii"), "MSH-5"), "Küche");
 }

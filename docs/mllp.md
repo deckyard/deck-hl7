@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # MLLP
 
 MLLP frames each message as the byte 0x0B, the message, 0x1C 0x0D. The
@@ -66,7 +63,8 @@ hl7.serve(hl7.listen(":2575"), hl7.options(), onMessage);
 ```
 
 A handler that throws, or returns something other than a message, is
-answered with an `AE` acknowledgement carrying the error. A connection
+answered with an `AE` acknowledgement carrying the error (with `?` for
+non-ASCII characters the message's character set cannot write). A connection
 whose input breaks the framing or does not parse, sends a message without a
 control ID, or sends nothing for `idleMs` (an hour) is closed. When the
 listener is closed with `net.close` from another task, `serve` closes every

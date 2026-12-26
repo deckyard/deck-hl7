@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # hl7 - segments: the ER7 encoding of HL7 v2. Delimiters from MSH-1 / MSH-2,
 # escape sequences, field / repetition / component / subcomponent access,
@@ -20,7 +20,9 @@ export def const MAX_FIELDS as int init 262144;
 def const MAX_FORMAT_REPEAT as int init 100;
 
 # the escape sequences HL7 v2 defines, without the escape characters
-def const ESCAPES as string init '^([FSTREPHN]|X([0-9A-Fa-f]{2})+|\.br|\.sp( ?[0-9]+)?|\.fi|\.nf|\.ce|\.in ?[+-]?[0-9]+|\.ti ?[+-]?[0-9]+|\.sk ?[0-9]+|C[0-9A-Fa-f]{4}|M[0-9A-Fa-f]{4}([0-9A-Fa-f]{2})?|Z.*)$';
+def const ESCAPES as string init '^([FSTREPHN]|X([0-9A-Fa-f]{2})+|\.br|\.sp( ?[0-9]+)?|\.fi|\.nf|' +
+    '\.ce|\.in ?[+-]?[0-9]+|\.ti ?[+-]?[0-9]+|\.sk ?[0-9]+|C[0-9A-Fa-f]{4}|' +
+    'M[0-9A-Fa-f]{4}([0-9A-Fa-f]{2})?|Z.*)$';
 
 /**
  * The delimiters of a message: MSH-1 and the encoding characters of MSH-2.
@@ -30,7 +32,8 @@ def const ESCAPES as string init '^([FSTREPHN]|X([0-9A-Fa-f]{2})+|\.br|\.sp( ?[0
  * @field repetition {string} between repetitions, usually `~`
  * @field escape {string} opens and closes an escape sequence, usually `\`
  * @field subcomponent {string} between subcomponents, usually `&`
- * @field truncation {string} the truncation character of v2.7 and later, usually `#`; `""` when MSH-2 has four characters
+ * @field truncation {string} the truncation character of v2.7 and later, usually `#`; `""` when
+ *   MSH-2 has four characters
  */
 export def struct Delimiters {
     field as string,
@@ -74,7 +77,8 @@ export def struct Message {
  * @param separator {string} the field separator, one character
  * @param encoding {string} the encoding characters, 4 or 5
  * @return {Delimiters} the delimiters
- * @throws {Error} kind "hl7" unless they are distinct printable ASCII characters that are not letters, digits or spaces
+ * @throws {Error} kind "hl7" unless they are distinct printable ASCII characters that are not
+ *   letters, digits or spaces
  * @example
  *   def d as hl7.Delimiters init hl7.delimiters("|", "^~\\&");
  */
@@ -203,7 +207,8 @@ func isDefinition(s as Segment, n as int) {
  * Refuse a segment that would not encode as one valid segment.
  *
  * @param s {Segment} the segment
- * @throws {Error} kind "hl7" on an invalid ID, MSH-2 that is not its encoding characters, or a field holding the field separator, a control character or an invalid escape sequence
+ * @throws {Error} kind "hl7" on an invalid ID, MSH-2 that is not its encoding characters, or a
+ *   field holding the field separator, a control character or an invalid escape sequence
  */
 func checkSegment(s as Segment) {
     def id as string init segmentId($s);
@@ -283,7 +288,10 @@ func delimitersOf(line as string) {
  *
  * @param text {string} the message
  * @return {Message} the message
- * @throws {Error} kind "hl7" when the text is empty, does not start with MSH, a segment does not end with a CR, a segment does not parse, or a second MSH follows; kind "limit" when the text holds more than `MAX_SEGMENTS` segments or `MAX_FIELDS` fields, repetitions, components and subcomponents
+ * @throws {Error} kind "hl7" when the text is empty, does not start with MSH, a segment does not
+ *   end with a CR, a segment does not parse, or a second MSH follows; kind "limit" when the text
+ *   holds more than `MAX_SEGMENTS` segments or `MAX_FIELDS` fields, repetitions, components and
+ *   subcomponents
  * @example
  *   def m as hl7.Message init hl7.parse($text);
  *   io.printf("%s\n", hl7.get($m, "PID-5-1"));
@@ -364,7 +372,9 @@ func countParts(count as int, line as string, d as Delimiters) {
  *
  * @param m {Message} the message
  * @return {string} its segments
- * @throws {Error} kind "hl7" when the first segment is not MSH, a later one is, or a segment is not valid (see `encodeSegment`); kind "limit" when the message holds more than `parse` reads (`MAX_SEGMENTS`, `MAX_FIELDS`)
+ * @throws {Error} kind "hl7" when the first segment is not MSH, a later one is, or a segment is not
+ *   valid (see `encodeSegment`); kind "limit" when the message holds more than `parse` reads
+ *   (`MAX_SEGMENTS`, `MAX_FIELDS`)
  */
 export func encode(m as Message) as string {
     if (len($m.segments) == 0 or segmentId($m.segments[0]) != "MSH") {
@@ -395,7 +405,8 @@ export func encode(m as Message) as string {
  *
  * @param s {Segment} the segment
  * @return {string} its fields joined by the field separator
- * @throws {Error} kind "hl7" when a field holds the field separator, a control character or an invalid escape sequence, or MSH-2 is not the encoding characters
+ * @throws {Error} kind "hl7" when a field holds the field separator, a control character or an
+ *   invalid escape sequence, or MSH-2 is not the encoding characters
  */
 export func encodeSegment(s as Segment) as string {
     checkSegment($s);
@@ -430,7 +441,8 @@ export func raw(s as Segment, n as int) as string {
  * @param s {Segment} the segment
  * @param n {int} the field number, from 1
  * @return {string} the value, `""` when the field is empty or absent
- * @throws {Error} kind "hl7" when the field has repetitions, components or subcomponents, or an escape sequence that is invalid or has no text meaning
+ * @throws {Error} kind "hl7" when the field has repetitions, components or subcomponents, or an
+ *   escape sequence that is invalid or has no text meaning
  * @example
  *   def id as string init hl7.field($msh, 10);   # the message control ID
  */
@@ -533,7 +545,8 @@ func partOf(text as string, separator as string, n as int, what as string) {
  * @param n {int} the field number, from 1
  * @param rep {int} the repetition, from 1
  * @return {list of string} its components, empty when the repetition is absent
- * @throws {Error} kind "hl7" when a component has subcomponents, or on an escape sequence that is invalid or has no text meaning
+ * @throws {Error} kind "hl7" when a component has subcomponents, or on an escape sequence that is
+ *   invalid or has no text meaning
  */
 export func components(s as Segment, n as int, rep as int) as list of string {
     def out as list of string init [];
@@ -573,7 +586,8 @@ func componentText(text as string, s as Segment, n as int) {
  * @param rep {int} the repetition, from 1
  * @param component {int} the component, from 1
  * @return {string} the component, `""` when absent
- * @throws {Error} kind "hl7" when the component has subcomponents, or on an escape sequence that is invalid or has no text meaning
+ * @throws {Error} kind "hl7" when the component has subcomponents, or on an escape sequence that is
+ *   invalid or has no text meaning
  * @example
  *   def family as string init hl7.component($pid, 5, 1, 1);
  */
@@ -825,7 +839,8 @@ export func setSubcomponent(
  * @param n {int} the field number, from 1 (from 3 in MSH)
  * @param text {string} the text
  * @return {Segment} the segment with the field set
- * @throws {Error} kind "hl7" when the text holds the field separator, a control character or an invalid escape sequence
+ * @throws {Error} kind "hl7" when the text holds the field separator, a control character or an
+ *   invalid escape sequence
  * @example
  *   $obx = hl7.setRaw($obx, 3, "2345-7^Glucose^LN");
  */
@@ -948,7 +963,9 @@ func formatCount(sequence as string, skip as int) {
  * @param s {string} the escaped text
  * @param d {Delimiters} the delimiters
  * @return {string} the value
- * @throws {Error} kind "hl7" on an unclosed or unknown sequence, and on the character-set switches `C` and `M` and the local `Z`, which have no plain-text meaning (read such a field with `raw`); kind "limit" on a formatting escape repeated more than `MAX_FORMAT_REPEAT` times
+ * @throws {Error} kind "hl7" on an unclosed or unknown sequence, and on the character-set switches
+ *   `C` and `M` and the local `Z`, which have no plain-text meaning (read such a field with `raw`);
+ *   kind "limit" on a formatting escape repeated more than `MAX_FORMAT_REPEAT` times
  */
 func unescaped(s as string, d as Delimiters) {
     if (not strings.contains($s, $d.escape)) {

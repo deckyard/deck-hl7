@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # hl7 - white-box tests for the mllp topic. Spliced into hl7_test.j via
 # include.
@@ -92,7 +92,8 @@ func serverPeer(listener as net.Listener, steps as list of string) {
 }
 
 # an acknowledgement of ORU
-def const ORU_ACK as string init "MSH|^~\\&|EHR|HOSP|LAB|HOSP|20260312094501||ACK^R01^ACK|A1|P|2.5.1\rMSA|AA|MSG00001\r";
+def const ORU_ACK as string init "MSH|^~\\&|EHR|HOSP|LAB|HOSP|20260312094501||ACK^R01^ACK|A1|P|" +
+    "2.5.1\rMSA|AA|MSG00001\r";
 
 func testSendWaitsForItsAcknowledgement() {
     def server as net.Listener init net.listen("127.0.0.1:0");
@@ -174,7 +175,7 @@ func testReceiveTakesFramesOneByOne() {
     def server as net.Listener init net.listen("127.0.0.1:0");
     def address as string init net.address($server);
     def p as task of string init spawn {
-        def raw as net.Conn init net.connectWith($address, net.ConnectOptions{timeoutMs: 2000});
+        def raw as net.Conn init net.connect($address, net.ConnectOptions{timeoutMs: 2000});
         net.writeBytes($raw, binary.concat(frameText(ORU), frameText(ORU_ACK)));
         return play($raw, ["r", "s 500"]);
     };
@@ -209,7 +210,7 @@ func testReceiveRefusesBrokenFraming() {
     ];
     for (def k in $cases) {
         def p as task of string init spawn {
-            def raw as net.Conn init net.connectWith($address, net.ConnectOptions{timeoutMs: 2000});
+            def raw as net.Conn init net.connect($address, net.ConnectOptions{timeoutMs: 2000});
             return play($raw, [$k[0], $k[3]]);
         };
         def c as Connection init accept($server, quick());
@@ -226,7 +227,7 @@ func testReceiveRefusesBrokenFraming() {
     def big as Options init quick();
     $big.maxBytes = 1024;
     def p as task of string init spawn {
-        def raw as net.Conn init net.connectWith($address, net.ConnectOptions{timeoutMs: 2000});
+        def raw as net.Conn init net.connect($address, net.ConnectOptions{timeoutMs: 2000});
         return play($raw, ["w MSH|^~\\&|" + strings.replicate("x", 3000) + "\r", "s 300"]);
     };
     def c as Connection init accept($server, $big);
@@ -347,7 +348,7 @@ func testAMessageMustArriveWholeInTime() {
     }
     def p as task of string init spawn {
         try {
-            return play(net.connectWith($address, net.ConnectOptions{timeoutMs: 2000}), $steps);
+            return play(net.connect($address, net.ConnectOptions{timeoutMs: 2000}), $steps);
         } catch (e) {
             return "closed";
         }
@@ -374,7 +375,7 @@ func testAFrameSplitAnywhereIsRead() {
     def cut as int init len($whole) - 1;
     def p as task of string init spawn {
         return play(
-            net.connectWith($address, net.ConnectOptions{timeoutMs: 2000}),
+            net.connect($address, net.ConnectOptions{timeoutMs: 2000}),
             ["x " + $whole[..$cut], "s 100", "x " + $whole[$cut..], "s 300"]);
     };
     def c as Connection init accept($server, quick());
@@ -452,4 +453,24 @@ func testServeClosesItsConnectionsWhenStopped() {
         testing.assertEqual($e.kind, "closed");
     }
     close($a);
+}
+
+func refuseInGerman(m as Message) {
+    throw Error{kind: "app", message: "ungültig: " + get($m, "MSH-10")};
+}
+
+func testServeReportsAnErrorTheCharacterSetCannotWrite() {
+    def server as net.Listener init listen("127.0.0.1:0");
+    def o as Options init quick();
+    def loop as task of null init spawn {
+        serve($server, $o, refuseInGerman);
+        return null;
+    };
+    def c as Connection init connect(net.address($server), $o);
+    def refused as Message init send($c, parse(ORU));
+    testing.assertEqual(get($refused, "MSA-1"), "AE");
+    testing.assertEqual(get($refused, "MSA-3"), "ung?ltig: MSG00001");
+    close($c);
+    net.close($server);
+    task.waitTimeout($loop, 2000);
 }

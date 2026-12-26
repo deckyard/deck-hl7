@@ -40,7 +40,7 @@ for (def obx in hl7.segmentsOf($m, "OBX")) {
 
 ## Requirements
 
-Jennifer 0.29.0 or newer and the default `jennifer` binary: MLLP needs
+Jennifer 0.31.0 or newer and the default `jennifer` binary: MLLP needs
 `net`, which the stock `jennifer-tiny` lacks.
 
 ## Development

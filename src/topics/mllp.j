@@ -1,13 +1,16 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # hl7 - mllp: the Minimal Lower Layer Protocol over TCP. Each message is
 # framed as 0x0B, the message, 0x1C 0x0D. A client sends and waits for the
 # acknowledgement; a listener receives and replies, one task per connection
 # in `serve`. Spliced into hl7.j via include.
 
-/** How long to wait for an acknowledgement, or for a whole message once it began, in milliseconds: 30 s. */
+/**
+ * How long to wait for an acknowledgement, or for a whole message once it began, in milliseconds:
+ * 30 s.
+ */
 export def const DEFAULT_TIMEOUT_MS as int init 30000;
 
 /** The largest message read or sent, in bytes: 1 MiB. */
@@ -29,11 +32,15 @@ def const ACCEPT_PAUSE_MS as int init 100;
  * How a connection behaves. `options()` gives the defaults; set a field to
  * change one.
  *
- * @field charset {string} the codec when MSH-18 is empty: `ascii` (HL7's default), `iso-8859-1`, `utf-8`, ...
- * @field timeoutMs {int} how long to wait for an acknowledgement, and for a whole message once its first byte came: 1 to 86400000, 30000 by default
- * @field retries {int} how often `send` sends again when no acknowledgement comes: 0 to 100, 3 by default
+ * @field charset {string} the codec when MSH-18 is empty: `ascii` (HL7's default), `iso-8859-1`,
+ *   `utf-8`, ...
+ * @field timeoutMs {int} how long to wait for an acknowledgement, and for a whole message once its
+ *   first byte came: 1 to 86400000, 30000 by default
+ * @field retries {int} how often `send` sends again when no acknowledgement comes: 0 to 100, 3 by
+ *   default
  * @field maxBytes {int} the largest message: 1024 to 67108864 bytes, 1 MiB by default
- * @field idleMs {int} how long `serve` keeps a connection that sends nothing: 1 to 86400000, one hour by default
+ * @field idleMs {int} how long `serve` keeps a connection that sends nothing: 1 to 86400000, one
+ *   hour by default
  */
 export def struct Options {
     charset as string,
@@ -49,7 +56,8 @@ export def struct Options {
  * @field conn {net.Conn} the socket
  * @field options {Options} how it behaves
  * @field pending {channel of bytes} bytes read past the last message, for the next one
- * @field sent {channel of string} the control ID `send` sent last, so a late acknowledgement of it is skipped
+ * @field sent {channel of string} the control ID `send` sent last, so a late acknowledgement of it
+ *   is skipped
  */
 export def struct Connection {
     conn as net.Conn,
@@ -106,7 +114,8 @@ func connectionOf(conn as net.Conn, o as Options) {
  * @param address {string} `host:port`
  * @param o {Options} the options
  * @return {Connection} the connection
- * @throws {Error} kind "hl7" when the options are invalid or the address is malformed; kind "timeout" when it cannot be reached within the timeout
+ * @throws {Error} kind "hl7" when the options are invalid or the address is malformed; kind
+ *   "timeout" when it cannot be reached within the timeout
  * @throws {net.NetError} kind "net" when the network fails (refused, unreachable, DNS)
  * @example
  *   def c as hl7.Connection init hl7.connect("10.0.0.30:2575", hl7.options());
@@ -114,9 +123,7 @@ func connectionOf(conn as net.Conn, o as Options) {
 export func connect(address as string, o as Options) as Connection {
     checkOptions($o);
     try {
-        return connectionOf(
-            net.connectWith($address, net.ConnectOptions{timeoutMs: $o.timeoutMs}),
-            $o);
+        return connectionOf(net.connect($address, net.ConnectOptions{timeoutMs: $o.timeoutMs}), $o);
     } catch (e) {
         if (isGeneric($e.kind)) {
             throw $e;
@@ -150,7 +157,8 @@ export func listen(address as string) as net.Listener {
  * @param listener {net.Listener} from `listen`
  * @param o {Options} the options
  * @return {Connection} the connection
- * @throws {Error} kind "hl7" when the options are invalid or the listener fails; kind "closed" when it is closed
+ * @throws {Error} kind "hl7" when the options are invalid or the listener fails; kind "closed" when
+ *   it is closed
  * @throws {net.NetError} kind "net" when the network fails
  */
 export func accept(listener as net.Listener, o as Options) as Connection {
@@ -265,7 +273,9 @@ func since(start as time.Time) {
  * @param c {Connection} the connection
  * @param waitMs {int} how long to wait for it to begin
  * @return {list of bytes} the message's bytes, or nothing when none began in time
- * @throws {Error} kind "hl7" when bytes come before the start block; kind "limit" when the message grows past `maxBytes`; kind "timeout" when it does not arrive whole within the timeout; kind "closed" when the connection closed
+ * @throws {Error} kind "hl7" when bytes come before the start block; kind "limit" when the message
+ *   grows past `maxBytes`; kind "timeout" when it does not arrive whole within the timeout; kind
+ *   "closed" when the connection closed
  * @throws {net.NetError} kind "net" when the network fails (a reset, say)
  */
 func readFrame(c as Connection, waitMs as int) {
@@ -299,7 +309,8 @@ func readFrame(c as Connection, waitMs as int) {
                 if (not $begun) {
                     return $none;
                 }
-                failTimeout(io.sprintf("a message did not arrive whole within %d ms", $o.timeoutMs));
+                failTimeout(
+                    io.sprintf("a message did not arrive whole within %d ms", $o.timeoutMs));
             }
             $chunk = $got[0];
         }
@@ -355,7 +366,9 @@ func readFrame(c as Connection, waitMs as int) {
  * @param c {Connection} the connection
  * @param m {Message} the message, with a control ID in MSH-10
  * @return {Message} the acknowledgement
- * @throws {Error} kind "hl7" when the message has no control ID or does not encode, the reply is not an acknowledgement of this message, or the connection fails; kind "timeout" when no acknowledgement comes after the retries; kind "closed" when the peer closes
+ * @throws {Error} kind "hl7" when the message has no control ID or does not encode, the reply is
+ *   not an acknowledgement of this message, or the connection fails; kind "timeout" when no
+ *   acknowledgement comes after the retries; kind "closed" when the peer closes
  * @throws {net.NetError} kind "net" when the network fails (a reset, say)
  * @example
  *   def reply as hl7.Message init hl7.send($c, $m);
@@ -435,7 +448,9 @@ func acknowledgementOf(reply as Message, id as string) {
  * @param c {Connection} the connection
  * @param waitMs {int} how long to wait for one to begin: 1 to 86400000 ms
  * @return {list of Message} the message, or nothing when none began in time
- * @throws {Error} kind "hl7" when the framing is broken or the message does not parse; kind "limit" when it is over `maxBytes`; kind "timeout" when it does not arrive whole within the timeout; kind "closed" when the connection closed
+ * @throws {Error} kind "hl7" when the framing is broken or the message does not parse; kind "limit"
+ *   when it is over `maxBytes`; kind "timeout" when it does not arrive whole within the timeout;
+ *   kind "closed" when the connection closed
  * @throws {net.NetError} kind "net" when the network fails (a reset, say)
  * @example
  *   for (def m in hl7.receive($c, 60000)) {
@@ -564,7 +579,7 @@ func serveConnection(c as Connection, handler as func) {
             def got as list of Message init receive($c, $c.options.idleMs);
             $open = len($got) > 0;
             for (def m in $got) {
-                reply($c, answer($m, $handler));
+                reply($c, answer($m, $c.options.charset, $handler));
             }
         } catch (e) {
             $open = false;
@@ -576,19 +591,28 @@ func serveConnection(c as Connection, handler as func) {
 
 /**
  * The handler's reply to a message, or an `AE` acknowledgement when it
- * throws or returns something other than a message.
+ * throws or returns something other than a message. An error text the
+ * message's character set cannot write has `?` for its non-ASCII characters.
  *
  * @param m {Message} the message
+ * @param charset {string} the codec when the message's MSH-18 is empty
  * @param handler {func} the handler
  * @return {Message} the reply
- * @throws {Error} kind "hl7" when the handler failed and the message has no control ID to acknowledge
+ * @throws {Error} kind "hl7" when the handler failed and the message has no control ID to
+ *   acknowledge
  */
-func answer(m as Message, handler as func) {
+func answer(m as Message, charset as string, handler as func) {
     try {
         def r as Message init $handler($m);
         return $r;
     } catch (e) {
         def id as string init strings.replace(uuid.v4(), "-", "")[..20];
-        return ack($m, "AE", $e.message, $id);
+        def refusal as Message init ack($m, "AE", $e.message, $id);
+        try {
+            encodeBytes($refusal, $charset);
+        } catch (unwritable) {
+            return ack($m, "AE", regex.replace('[^\x00-\x7f]', $e.message, "?"), $id);
+        }
+        return $refusal;
     }
 }
