@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # @deckyard/hl7
 
 HL7™ version 2 is how hospital systems tell each other about patients,
@@ -26,7 +23,7 @@ import "@deckyard/hl7/" as hl7;
 Every failure is `Error{kind: "hl7"}` with a message that names what broke
 the rules, except a reached cap - more than `MAX_SEGMENTS` segments,
 `MAX_FIELDS` fields or a formatting escape repeated more than
-`MAX_FORMAT_REPEAT` times, or an MLLP message over `maxBytes` - which is
+100 times, or an MLLP message over `maxBytes` - which is
 kind `"limit"`. On an MLLP connection a deadline that passed is kind
 `"timeout"`, a peer that closed kind `"closed"`, and a network failure the
 interpreter's `net.NetError` (kind `"net"`), passed on unchanged. The deck is strict: input that breaks HL7's encoding is refused,
