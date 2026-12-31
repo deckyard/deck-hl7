@@ -136,3 +136,25 @@ func testAnAcknowledgementKeepsTheCharacterSet() {
     testing.assertEqual(get($a, "MSH-18"), "UNICODE UTF-8");
     testing.assertEqual(get(parseBytes(encodeBytes($a, "ascii"), "ascii"), "MSH-5"), "Küche");
 }
+
+func testCharsetsKeepAsciiAsSingleBytes() {
+    def m as Message init newMessage("ORU", "R01", "ID1", "2.5.1");
+    # U+1C0D in UTF-16BE is 1C 0D, the MLLP end block
+    $m = addSegment($m, setField(segment("PID", $m.delimiters), 5, "A\u1C0DB"));
+    for (def name in encoding.codecs()) {
+        def o as Options init options();
+        $o.charset = $name;
+        if (strings.startsWith($name, "utf-16") or strings.startsWith($name, "utf-32") or
+            $name == "ebcdic") {
+            testing.assertThrowsArgs("encodeBytes", [$m, $name], "hl7");
+            testing.assertThrowsArgs(
+                "parseBytes",
+                [encoding.encode($name, "MSH|^~\\&|LAB\r"), $name],
+                "hl7");
+            testing.assertThrowsArgs("checkOptions", [$o], "hl7");
+        } else {
+            checkOptions($o);
+        }
+    }
+    testing.assertEqual(encode(parseBytes(encodeBytes($m, "utf-8"), "utf-8")), encode($m));
+}

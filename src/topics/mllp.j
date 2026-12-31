@@ -33,7 +33,7 @@ def const ACCEPT_PAUSE_MS as int init 100;
  * change one.
  *
  * @field charset {string} the codec when MSH-18 is empty: `ascii` (HL7's default), `iso-8859-1`,
- *   `utf-8`, ...
+ *   `utf-8`, ...; not UTF-16, UTF-32 or EBCDIC, whose text can hold the framing bytes
  * @field timeoutMs {int} how long to wait for an acknowledgement, and for a whole message once its
  *   first byte came: 1 to 86400000, 30000 by default
  * @field retries {int} how often `send` sends again when no acknowledgement comes: 0 to 100, 3 by

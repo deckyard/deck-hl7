@@ -108,7 +108,9 @@ Text has no character set; bytes do. `parseBytes` and `encodeBytes` use
 the one MSH-18 names (`ASCII`, `8859/1` to `8859/9`, `8859/15`, `UNICODE
 UTF-8`), or
 the `charset` given when MSH-18 is empty (HL7™'s default is ASCII). Other
-character sets are refused.
+character sets are refused, in `charset` too when they do not keep ASCII as
+single bytes (UTF-16, UTF-32, EBCDIC): segments and MLLP frames end at fixed
+bytes, which their text can hold.
 
 ## Limits
 

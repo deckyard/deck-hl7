@@ -178,7 +178,10 @@ func charsetName(msh as Segment) {
 }
 
 /**
- * Refuse a codec the encoding library does not know.
+ * Refuse a codec the encoding library does not know, and one that does not
+ * write ASCII as single ASCII bytes (UTF-16, UTF-32, EBCDIC): a segment ends
+ * at the byte 0x0D and an MLLP frame at 0x1C 0x0D, which their text bytes
+ * can hold.
  *
  * @param codec {string} the codec
  */
@@ -186,10 +189,15 @@ func checkCodec(codec as string) {
     if ($codec == "utf-8") {
         return null;
     }
+    def probe as string init "MSH|^~\\&" + CR_TEXT;
+    def written as bytes;
     try {
-        encoding.encode($codec, "A");
+        $written = encoding.encode($codec, $probe);
     } catch (e) {
         fail("an unknown character set " + shown($codec));
+    }
+    if ($written != encoding.encode("ascii", $probe)) {
+        fail("the character set " + shown($codec) + " does not keep ASCII as single bytes");
     }
 }
 
@@ -199,9 +207,9 @@ func checkCodec(codec as string) {
  *
  * @param m {Message} the message
  * @param charset {string} the codec for an empty MSH-18: `ascii` (HL7's default), `iso-8859-1`,
- *   `utf-8`, ...
+ *   `utf-8`, ...; one that keeps ASCII as single bytes, so not UTF-16, UTF-32 or EBCDIC
  * @return {bytes} the encoded message
- * @throws {Error} kind "hl7" when the message does not encode, MSH-18 names a character set the
+ * @throws {Error} kind "hl7" when the message does not encode, `charset` is refused, MSH-18 names a character set the
  *   deck does not read, or a character has no byte in it
  * @example
  *   fs.writeBytes("out.hl7", hl7.encodeBytes($m, "ascii"));
@@ -226,9 +234,9 @@ export func encodeBytes(m as Message, charset as string) as bytes {
  *
  * @param b {bytes} the message
  * @param charset {string} the codec for an empty MSH-18: `ascii` (HL7's default), `iso-8859-1`,
- *   `utf-8`, ...
+ *   `utf-8`, ...; one that keeps ASCII as single bytes, so not UTF-16, UTF-32 or EBCDIC
  * @return {Message} the message
- * @throws {Error} kind "hl7" when the bytes are not valid in the character set, MSH-18 names one
+ * @throws {Error} kind "hl7" when the bytes are not valid in the character set, `charset` is refused, MSH-18 names one
  *   the deck does not read, or the text does not parse
  * @example
  *   def m as hl7.Message init hl7.parseBytes(fs.readBytes("in.hl7"), "ascii");

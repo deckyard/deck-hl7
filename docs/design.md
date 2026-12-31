@@ -46,7 +46,8 @@ Out of scope:
   text, because the interpreter's string positions rescan it.
 - **Character sets** come from MSH-18 (ASCII, ISO 8859 parts, UNICODE
   UTF-8) through `encoding`, or from the caller's `charset` when MSH-18 is
-  empty. Others are refused.
+  empty. Others are refused, as is a `charset` that does not keep ASCII as
+  single bytes: U+1C0D in UTF-16BE is the MLLP end block.
 - **Bulk reads.** `componentOfEach` reads one component of every repetition
   in a single pass; `component` in a loop over repetitions is quadratic.
 - **MLLP framing.** A frame is read into a list of chunks, searching only the

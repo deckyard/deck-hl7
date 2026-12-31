@@ -76,7 +76,7 @@ errors (out of file descriptors, say) pause it for 100 ms and it goes on.
 
 | Field | Default | Means |
 |---|---|---|
-| `charset` | `ascii` | the character set when MSH-18 is empty |
+| `charset` | `ascii` | the character set when MSH-18 is empty; not UTF-16, UTF-32 or EBCDIC |
 | `timeoutMs` | 30000 | the wait for an acknowledgement, and for a whole message once it began |
 | `retries` | 3 | how often `send` sends again |
 | `maxBytes` | 1 MiB | the largest message, both ways |
